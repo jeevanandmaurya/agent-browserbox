@@ -9,16 +9,27 @@ import { errText, heading, nextId } from './nav';
 type RelayRuntime = 'node' | 'python';
 /** The relay files on the repository's main branch. Each command downloads one into a temporary folder and runs it. */
 const RELAY_BASE = 'https://raw.githubusercontent.com/jeevanandmaurya/agent-browserbox/main/relay';
-const RELAY_COMMANDS: Record<RelayRuntime, { unix: string; windows: string }> = {
-  node: {
-    unix: `cd "$(mktemp -d)" && curl -fsSL ${RELAY_BASE}/proxy.mjs -o proxy.mjs && node proxy.mjs`,
-    windows: `Set-Location $env:TEMP; irm ${RELAY_BASE}/proxy.mjs -OutFile proxy.mjs; node proxy.mjs`,
-  },
-  python: {
-    unix: `cd "$(mktemp -d)" && curl -fsSL ${RELAY_BASE}/proxy.py -o proxy.py && python3 proxy.py`,
-    windows: `Set-Location $env:TEMP; irm ${RELAY_BASE}/proxy.py -OutFile proxy.py; py -3 proxy.py`,
-  },
+/** `host` is the API's host name (already checked to be a plain domain), so nothing here can inject shell syntax. */
+const relayCommands = (runtime: RelayRuntime, host: string): { unix: string; windows: string } =>
+  runtime === 'node'
+    ? {
+        unix: `cd "$(mktemp -d)" && curl -fsSL ${RELAY_BASE}/proxy.mjs -o proxy.mjs && node proxy.mjs ${host}`.trim(),
+        windows: `Set-Location $env:TEMP; irm ${RELAY_BASE}/proxy.mjs -OutFile proxy.mjs; node proxy.mjs ${host}`.trim(),
+      }
+    : {
+        unix: `cd "$(mktemp -d)" && curl -fsSL ${RELAY_BASE}/proxy.py -o proxy.py && python3 proxy.py ${host}`.trim(),
+        windows: `Set-Location $env:TEMP; irm ${RELAY_BASE}/proxy.py -OutFile proxy.py; py -3 proxy.py ${host}`.trim(),
+      };
+/** The host of an API address, if it is a plain domain name the relay accepts as a command-line argument. */
+const relayHost = (url: string): string => {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(host) ? host : '';
+  } catch {
+    return '';
+  }
 };
+
 const PROVIDERS: Array<{ id: ProviderId; title: string; text: string }> = [
   { id: 'api', title: 'API', text: 'A hosted model with an API key: Anthropic, OpenAI, OpenRouter, Groq and others.' },
   { id: 'local', title: 'Local server', text: 'Ollama, LM Studio, llama.cpp or vLLM on your machine or network.' },
@@ -111,6 +122,7 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
         /* incomplete URL while typing */
       }
       mixed.hidden = !(location.protocol === 'https:' && url.startsWith('http://') && !['localhost', '127.0.0.1', '[::1]'].includes(host));
+      baseUrl.dispatchEvent(new Event('base-url')); // the relay setup below keeps its command in step with the address
     };
     const saveBase = () => {
       const v = baseUrl.value.trim();
@@ -187,7 +199,7 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
       h('div', { class: 'field' }, h('span', null, local ? 'Server' : 'Service'), h('div', { class: 'row st-wrap', role: 'group', 'aria-label': 'Presets' }, presetBtns)),
       field('Base URL', baseUrl, h('div', null, hint, mixed)),
       keySlot,
-      local ? null : [relayField(), relayHelper()],
+      local ? null : relaySetup(baseUrl),
       h('div', { class: 'row st-wrap' }, testBtn, found),
       probeStatus,
       field('Model', model),
@@ -195,56 +207,84 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
     );
   }
 
-  /** For hosted APIs that refuse requests from web pages. */
-  function relayField(): HTMLElement {
-    const input = h('input', { class: 'input mono', type: 'url', value: cfg.corsRelay, placeholder: 'https://your-relay.workers.dev', autocomplete: 'off' });
+  /** The relay for hosted APIs that refuse requests from web pages: its address, a check, and a one-line way to run one. */
+  function relaySetup(baseUrl: HTMLInputElement): HTMLElement {
+    const input = h('input', { class: 'input mono', type: 'url', value: cfg.corsRelay, placeholder: 'http://localhost:8787', autocomplete: 'off' });
     const store = () => input.value.trim() !== cfg.corsRelay && save({ corsRelay: input.value.trim() });
     input.addEventListener('input', debounce(store, 500));
     input.addEventListener('change', store);
-    return field(
-      'Relay (optional)',
-      input,
-      h('p', { class: 'muted st-note' }, 'Only for services that do not accept requests from web pages, such as ollama.com. Requests (and your key) pass through it, so use one you run: relay/worker.js in the BrowserBox repository deploys to Cloudflare Workers for free.'),
-    );
-  }
 
-  /** A relay on this computer: pick Node.js or Python, then copy one command into a terminal. */
-  function relayHelper(): HTMLElement {
-    const runtime = h('select', { class: 'input', 'aria-label': 'Runtime' }, h('option', { value: 'node' }, 'Node.js'), h('option', { value: 'python' }, 'Python 3'));
+    // The request is made from this page, so Chrome can ask once to allow access to your computer.
+    const status = h('p', { class: 'st-note', 'aria-live': 'polite' });
+    const checkBtn = h('button', { class: 'btn small', type: 'button' }, 'Check relay');
+    checkBtn.addEventListener('click', async () => {
+      const address = (input.value.trim() || 'http://localhost:8787').replace(/\/+$/, '');
+      checkBtn.disabled = true;
+      status.className = 'st-note muted';
+      status.textContent = 'Checking…';
+      try {
+        await fetch(`${address}/`, { signal: AbortSignal.timeout(8000) }); // any answer, even an error page, means it is running and reachable
+        status.className = 'st-note st-ok';
+        status.textContent = 'The relay answered.';
+      } catch {
+        status.className = 'st-note st-error';
+        status.textContent = `No answer from ${address}. Is it running? If Chrome asks to allow access to devices on your network, choose Allow. Without that, the browser blocks the relay.`;
+      } finally {
+        checkBtn.disabled = false;
+      }
+    });
+
+    const runtime = h('select', { class: 'input', 'aria-label': 'Runtime' }, h('option', { value: 'node' }, 'Node.js 18+'), h('option', { value: 'python' }, 'Python 3.8+'));
     const commands = h('div', { class: 'st-panel' });
+    const allows = h('p', { class: 'muted st-note' });
     const command = (label: string, text: string): HTMLElement =>
       h(
         'div',
         { class: 'field' },
         h('span', null, label),
-        h(
-          'div',
-          { class: 'row st-wrap' },
-          h('code', { class: 'mono' }, text),
-          h('button', { class: 'btn small', type: 'button', onclick: () => void navigator.clipboard?.writeText(text) }, 'Copy'),
-        ),
+        h('div', { class: 'row st-wrap' }, h('code', { class: 'mono' }, text), h('button', { class: 'btn small', type: 'button', onclick: () => void navigator.clipboard?.writeText(text) }, 'Copy')),
       );
     const show = () => {
-      const c = RELAY_COMMANDS[runtime.value as RelayRuntime];
+      const host = relayHost(baseUrl.value.trim());
+      const c = relayCommands(runtime.value as RelayRuntime, host);
       commands.replaceChildren(command('macOS or Linux', c.unix), command('Windows (PowerShell)', c.windows));
+      allows.textContent = host
+        ? `It forwards only to the common model APIs (OpenAI, Anthropic, Gemini, OpenRouter, Groq, Ollama Cloud and a few more) and to ${host}, from your Base URL. Nothing else.`
+        : 'It forwards only to the common model APIs (OpenAI, Anthropic, Gemini, OpenRouter, Groq, Ollama Cloud and a few more). To add a host, put it after the file name: node proxy.mjs api.example.com';
     };
     runtime.addEventListener('change', show);
+    baseUrl.addEventListener('base-url', show);
     show();
+
     return h(
-      'details',
-      { class: 'st-note' },
-      h('summary', null, 'Run a relay on this computer (no install)'),
-      h(
-        'ol',
-        { class: 'muted st-note' },
-        h('li', null, 'Choose Node.js or Python 3, then copy the command for your system.'),
-        h('li', null, 'Paste it into a terminal and press Enter. Nothing else to install.'),
-        h('li', null, 'Keep that window open, then enter http://localhost:8787 as the Relay above.'),
+      'div',
+      { class: 'st-panel' },
+      field(
+        'Relay (optional)',
+        input,
+        h('p', { class: 'muted st-note' }, 'Only for services that block web pages, such as ollama.com. Your requests and key pass through the relay, so run your own.'),
       ),
-      h('div', { class: 'field' }, h('span', null, 'Runtime'), runtime),
-      commands,
+      h('div', { class: 'row st-wrap' }, checkBtn),
+      status,
+      h(
+        'details',
+        { class: 'st-note' },
+        h('summary', null, 'Run a relay on this computer'),
+        h(
+          'ol',
+          { class: 'muted st-note' },
+          h('li', null, 'Pick Node.js or Python, then copy the command for your system.'),
+          h('li', null, 'Paste it into a terminal and press Enter. It downloads one small file to a temporary folder and runs it. Nothing is installed.'),
+          h('li', null, 'Keep that window open, enter http://localhost:8787 above, and press Check relay.'),
+        ),
+        h('div', { class: 'field' }, h('span', null, 'Runtime'), runtime),
+        commands,
+        allows,
+        h('p', { class: 'muted st-note' }, 'The relay listens only on this computer and serves only this site. You can read it first: relay/proxy.mjs or relay/proxy.py in the repository.'),
+      ),
     );
   }
+
   // ---- WebLLM: download, use, delete and import in-browser models
   panels.set('webgpu', h('div', { class: 'st-panel' }, webllmManager(ctx, () => cfg, save)));
   // ---- The browser's own model: only says whether this browser has it.

@@ -4,6 +4,7 @@
 // http://localhost:8787 as the Relay in BrowserBox → Settings → Model → API.
 //
 //   node relay/proxy.mjs
+//   node relay/proxy.mjs llm.example.com      also forwards to this host (any number)
 //
 // Self-contained: nothing to install, Node.js 18 or later. It listens on this
 // computer only (127.0.0.1), forwards only to ALLOWED_HOSTS, and serves only
@@ -17,7 +18,16 @@ import { createServer } from 'node:http';
 
 const list = (value, fallback) => (value || fallback).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const PORT = Number(process.env.PORT || 8787);
-const ALLOWED_HOSTS = list(process.env.ALLOWED_HOSTS, 'ollama.com,generativelanguage.googleapis.com,api.openai.com,api.anthropic.com,openrouter.ai,api.groq.com,api.together.xyz,api.mistral.ai,api.deepseek.com,api.x.ai');
+const DEFAULT_HOSTS = list(process.env.ALLOWED_HOSTS, 'ollama.com,generativelanguage.googleapis.com,api.openai.com,api.anthropic.com,openrouter.ai,api.groq.com,api.together.xyz,api.mistral.ai,api.deepseek.com,api.x.ai');
+// Hosts named on the command line are added to the list. Plain domain names only: no wildcards, ports or URLs.
+const HOST_NAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+const EXTRA_HOSTS = process.argv.slice(2).map((s) => s.trim().toLowerCase());
+const invalid = EXTRA_HOSTS.find((h) => !HOST_NAME.test(h));
+if (invalid) {
+  console.error(`"${invalid}" is not a host name. Example: node proxy.mjs llm.example.com`);
+  process.exit(1);
+}
+const ALLOWED_HOSTS = [...new Set([...DEFAULT_HOSTS, ...EXTRA_HOSTS])];
 const ALLOWED_ORIGINS = list(process.env.ALLOWED_ORIGINS, 'https://jeevanandmaurya.github.io,http://localhost:5173,http://localhost:4173');
 const FORWARD_HEADERS = ['authorization', 'content-type', 'accept', 'x-api-key', 'anthropic-version'];
 // Headers that describe the upstream bytes after fetch() has already decoded them.
@@ -79,6 +89,7 @@ createServer(async (req, res) => {
 }).listen(PORT, '127.0.0.1', () => {
   console.log(`BrowserBox relay on http://localhost:${PORT}`);
   console.log(`  forwards to: ${ALLOWED_HOSTS.join(', ')}`);
+  if (EXTRA_HOSTS.length) console.log(`  added by you: ${EXTRA_HOSTS.join(', ')}`);
   console.log(`  for pages:   ${ALLOWED_ORIGINS.join(', ')}`);
   console.log(`In BrowserBox: Settings → Model → API → Relay → http://localhost:${PORT}`);
 });

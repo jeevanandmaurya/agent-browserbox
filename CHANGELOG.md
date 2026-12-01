@@ -5,6 +5,16 @@ The app (agent window, desktop, docs) is released on its own, as a site:
 Each section becomes the "What's new" part of the GitHub release notes. The
 SDK and runtime have their own changelog in `packages/sdk/CHANGELOG.md`.
 
+## 0.4.32
+
+- **Relay setup in Settings is clearer** (Settings → Model → API → Relay). The
+  command to run a relay now includes the host of your Base URL, so a custom
+  API works without editing anything; you can also name hosts yourself:
+  `node proxy.mjs api.example.com` (a plain domain name, no wildcards). The new
+  **Check relay** button tests the relay from the page, which is also what
+  makes Chrome ask once to allow access to your computer (the agent itself
+  runs in a background worker, which cannot trigger that question).
+
 ## 0.4.31
 
 - **Run a relay on this computer** (Settings > Model > API > Relay): one command, no install, starts a relay for hosted models that block web pages, such as ollama.com. Pick Node.js (18 or later) or Python 3 (3.8 or later) and paste the command into a terminal. It serves only this app and only the hosts it is allowed to reach.

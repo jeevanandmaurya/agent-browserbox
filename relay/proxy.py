@@ -2,6 +2,7 @@
 """BrowserBox relay, in Python 3.8+ with the standard library only (nothing to install).
 
   python3 proxy.py          (Windows: py -3 proxy.py)
+  python3 proxy.py llm.example.com      also forwards to this host (any number)
 
 Then in BrowserBox, Settings > Model > API > Relay: http://localhost:8787
 It listens on this computer only (127.0.0.1), forwards only to ALLOWED_HOSTS,
@@ -26,11 +27,18 @@ def _list(value, fallback):
 
 
 PORT = int(os.environ.get("PORT", "8787"))
-ALLOWED_HOSTS = _list(
+DEFAULT_HOSTS = _list(
     os.environ.get("ALLOWED_HOSTS"),
     "ollama.com,generativelanguage.googleapis.com,api.openai.com,api.anthropic.com,"
     "openrouter.ai,api.groq.com,api.together.xyz,api.mistral.ai,api.deepseek.com,api.x.ai",
 )
+# Hosts named on the command line are added to the list. Plain domain names only: no wildcards, ports or URLs.
+HOST_NAME = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
+EXTRA_HOSTS = [a.strip().lower() for a in sys.argv[1:]]
+for _h in EXTRA_HOSTS:
+    if not HOST_NAME.match(_h):
+        sys.exit(f'"{_h}" is not a host name. Example: python3 proxy.py llm.example.com')
+ALLOWED_HOSTS = list(dict.fromkeys(DEFAULT_HOSTS + EXTRA_HOSTS))
 ALLOWED_ORIGINS = _list(
     os.environ.get("ALLOWED_ORIGINS"),
     "https://jeevanandmaurya.github.io,http://localhost:5173,http://localhost:4173",
@@ -128,6 +136,8 @@ def main():
     server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Relay)
     print(f"BrowserBox relay on http://localhost:{PORT}")
     print(f"  forwards to: {', '.join(ALLOWED_HOSTS)}")
+    if EXTRA_HOSTS:
+        print(f"  added by you: {', '.join(EXTRA_HOSTS)}")
     print(f"  for pages:   {', '.join(ALLOWED_ORIGINS)}")
     print(f"In BrowserBox: Settings > Model > API > Relay > http://localhost:{PORT}", flush=True)
     try:
