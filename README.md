@@ -374,7 +374,7 @@ so no page can call it directly. Three ways round it:
 
 - Run Ollama on your computer, sign in (`ollama signin`) and use **Local
   server**: local Ollama runs the `-cloud` models for you.
-- Run the relay on your computer: `node relay/local.mjs` (Node.js 18+,
+- Run the relay on your computer: one command from **Run a relay on this computer** in the Relay section of Settings (Node.js 18+,
   nothing to install), then set `http://localhost:8787` as the Relay in
   Settings → Model → API. It listens only on this computer and serves only
   BrowserBox's pages (`ALLOWED_ORIGINS`, `ALLOWED_HOSTS` and `PORT` change

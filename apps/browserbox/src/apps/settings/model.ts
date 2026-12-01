@@ -6,6 +6,19 @@ import { keyField } from './keyfield';
 import { webllmManager } from './webllm';
 import { errText, heading, nextId } from './nav';
 
+type RelayRuntime = 'node' | 'python';
+/** The relay files on the repository's main branch. Each command downloads one into a temporary folder and runs it. */
+const RELAY_BASE = 'https://raw.githubusercontent.com/jeevanandmaurya/agent-browserbox/main/relay';
+const RELAY_COMMANDS: Record<RelayRuntime, { unix: string; windows: string }> = {
+  node: {
+    unix: `cd "$(mktemp -d)" && curl -fsSL ${RELAY_BASE}/proxy.mjs -o proxy.mjs && node proxy.mjs`,
+    windows: `Set-Location $env:TEMP; irm ${RELAY_BASE}/proxy.mjs -OutFile proxy.mjs; node proxy.mjs`,
+  },
+  python: {
+    unix: `cd "$(mktemp -d)" && curl -fsSL ${RELAY_BASE}/proxy.py -o proxy.py && python3 proxy.py`,
+    windows: `Set-Location $env:TEMP; irm ${RELAY_BASE}/proxy.py -OutFile proxy.py; py -3 proxy.py`,
+  },
+};
 const PROVIDERS: Array<{ id: ProviderId; title: string; text: string }> = [
   { id: 'api', title: 'API', text: 'A hosted model with an API key: Anthropic, OpenAI, OpenRouter, Groq and others.' },
   { id: 'local', title: 'Local server', text: 'Ollama, LM Studio, llama.cpp or vLLM on your machine or network.' },
@@ -174,7 +187,7 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
       h('div', { class: 'field' }, h('span', null, local ? 'Server' : 'Service'), h('div', { class: 'row st-wrap', role: 'group', 'aria-label': 'Presets' }, presetBtns)),
       field('Base URL', baseUrl, h('div', null, hint, mixed)),
       keySlot,
-      local ? null : relayField(),
+      local ? null : [relayField(), relayHelper()],
       h('div', { class: 'row st-wrap' }, testBtn, found),
       probeStatus,
       field('Model', model),
@@ -195,6 +208,43 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
     );
   }
 
+  /** A relay on this computer: pick Node.js or Python, then copy one command into a terminal. */
+  function relayHelper(): HTMLElement {
+    const runtime = h('select', { class: 'input', 'aria-label': 'Runtime' }, h('option', { value: 'node' }, 'Node.js'), h('option', { value: 'python' }, 'Python 3'));
+    const commands = h('div', { class: 'st-panel' });
+    const command = (label: string, text: string): HTMLElement =>
+      h(
+        'div',
+        { class: 'field' },
+        h('span', null, label),
+        h(
+          'div',
+          { class: 'row st-wrap' },
+          h('code', { class: 'mono' }, text),
+          h('button', { class: 'btn small', type: 'button', onclick: () => void navigator.clipboard?.writeText(text) }, 'Copy'),
+        ),
+      );
+    const show = () => {
+      const c = RELAY_COMMANDS[runtime.value as RelayRuntime];
+      commands.replaceChildren(command('macOS or Linux', c.unix), command('Windows (PowerShell)', c.windows));
+    };
+    runtime.addEventListener('change', show);
+    show();
+    return h(
+      'details',
+      { class: 'st-note' },
+      h('summary', null, 'Run a relay on this computer (no install)'),
+      h(
+        'ol',
+        { class: 'muted st-note' },
+        h('li', null, 'Choose Node.js or Python 3, then copy the command for your system.'),
+        h('li', null, 'Paste it into a terminal and press Enter. Nothing else to install.'),
+        h('li', null, 'Keep that window open, then enter http://localhost:8787 as the Relay above.'),
+      ),
+      h('div', { class: 'field' }, h('span', null, 'Runtime'), runtime),
+      commands,
+    );
+  }
   // ---- WebLLM: download, use, delete and import in-browser models
   panels.set('webgpu', h('div', { class: 'st-panel' }, webllmManager(ctx, () => cfg, save)));
   // ---- The browser's own model: only says whether this browser has it.
