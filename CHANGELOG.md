@@ -5,6 +5,15 @@ The app (agent window, desktop, docs) is released on its own, as a site:
 Each section becomes the "What's new" part of the GitHub release notes. The
 SDK and runtime have their own changelog in `packages/sdk/CHANGELOG.md`.
 
+## 0.4.33
+
+- **Fixed "Files failed to start"** (or any app: "Failed to fetch dynamically
+  imported module") after an update. A release replaces the site's files, but a
+  tab left open, or a page kept in the cache, still asked for the old ones.
+  Pages now load from the network first (the cache answers when you are offline
+  or the network takes more than 3 seconds), and when a file turns out to be
+  gone the app reloads itself once to get the new version.
+
 ## 0.4.32
 
 - **Relay setup in Settings is clearer** (Settings → Model → API → Relay). The

@@ -2,6 +2,7 @@ import type { Kernel } from '@jeevanand/agent-browserbox-runtime/client';
 import { APPS, type AppContext, type AppModule, type AppWindow } from '@/ui/apps';
 import { h } from '@/ui/dom';
 import { loader } from '@/ui/icons';
+import { reloadIfStale } from '@/ui/stale';
 
 export interface PanelApp {
   readonly id: string;
@@ -99,6 +100,7 @@ export function mountPanelApp(os: Kernel, id: string, pane: HTMLElement, args: R
       }
     } catch (err) {
       console.error(`[panel] ${id} failed`, err);
+      if (reloadIfStale(err)) return;
       if (!win.closed) pane.replaceChildren(h('div', { class: 'app-error' }, h('strong', null, `${manifest?.name ?? id} failed to start`), h('pre', null, String((err as Error)?.message ?? err))));
     }
   })();

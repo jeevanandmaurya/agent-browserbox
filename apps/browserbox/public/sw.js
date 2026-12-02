@@ -1,12 +1,13 @@
 // BrowserBox service worker: makes the OS boot instantly and work offline.
-// Hashed build assets are immutable → cache-first. The HTML shell is
-// stale-while-revalidate so updates arrive on the next launch.
+// Hashed build assets are immutable → cache-first. Pages are network-first
+// (the cache answers offline, or after 3 seconds), because a release deletes the
+// old build's files: a cached page would point at files that no longer exist.
 //
 // It can also make every page cross-origin isolated (Settings → Environment):
 // static hosts such as GitHub Pages cannot send the COOP/COEP headers that
 // SharedArrayBuffer, WebAssembly threads and in-browser Node.js need, so the
 // worker adds them to the responses it serves.
-const CACHE = 'bbx-v5';
+const CACHE = 'bbx-v6';
 // The runtime this build ships (runtime/<version>/): the build writes it in.
 const RUNTIME = '__BBX_RUNTIME__';
 // Pages to have before the first visit ends, so the next start works offline and at once.
@@ -118,6 +119,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return; // never touch LLM / network calls
   if (url.pathname.endsWith('/version.json')) return; // always the network: it says whether there is a newer version
   const immutable = url.pathname.includes('/assets/');
+  const page = req.mode === 'navigate' || (req.headers.get('accept') ?? '').includes('text/html');
   e.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
@@ -130,7 +132,10 @@ self.addEventListener('fetch', (e) => {
         .catch(() => hit);
       let res;
       if (hit && immutable) res = hit;
-      else if (hit) {
+      else if (hit && page) {
+        e.waitUntil(refresh);
+        res = (await Promise.race([refresh, new Promise((done) => setTimeout(() => done(hit), 3000))])) ?? hit;
+      } else if (hit) {
         e.waitUntil(refresh);
         res = hit;
       } else res = (await refresh) ?? Response.error();

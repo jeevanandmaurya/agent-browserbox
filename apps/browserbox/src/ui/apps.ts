@@ -4,6 +4,7 @@ import type { Proc } from '@jeevanand/agent-browserbox-runtime/client';
 import { profileWindow, withProfile } from '@/app/boot';
 import { h } from './dom';
 import { loader } from './icons';
+import { reloadIfStale } from './stale';
 import type { WindowManager } from './wm';
 
 /** The part of a window an app may rely on. A desktop window and a standalone page both provide it. */
@@ -146,6 +147,7 @@ export class AppHost {
       if (typeof cleanup === 'function') win.onClose(cleanup);
     } catch (err) {
       console.error(`[apps] ${id} failed`, err);
+      if (reloadIfStale(err)) return;
       if (!win.closed) win.body.replaceChildren(h('div', { class: 'app-error' }, h('strong', null, `${app.name} failed to start`), h('pre', null, String((err as Error)?.stack ?? err))));
     }
   }
