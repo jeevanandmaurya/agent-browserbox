@@ -1,38 +1,64 @@
-// BrowserBox service worker: makes the OS boot instantly and work offline.
-// Hashed build assets are immutable → cache-first. Pages are network-first
-// (the cache answers offline, or after 3 seconds), because a release deletes the
-// old build's files: a cached page would point at files that no longer exist.
+// BrowserBox service worker: makes the OS start at once and work offline.
+//
+// A release is one complete set of files (the build lists them in FILES).
+// Installing downloads every one into that release's own cache, so the app
+// works offline, including the parts you never opened. An update keeps the old
+// release's cache until the page switches over (app/updates.ts), so a tab that
+// is still open keeps finding all of its files even after the site has deleted
+// them. A file that is in no cache is fetched from the network.
 //
 // It can also make every page cross-origin isolated (Settings → Environment):
 // static hosts such as GitHub Pages cannot send the COOP/COEP headers that
 // SharedArrayBuffer, WebAssembly threads and in-browser Node.js need, so the
 // worker adds them to the responses it serves.
-const CACHE = 'bbx-v6';
-// The runtime this build ships (runtime/<version>/): the build writes it in.
-const RUNTIME = '__BBX_RUNTIME__';
-// Pages to have before the first visit ends, so the next start works offline and at once.
-const PRECACHE = ['./', './agent/', './os/', './app/', './docs/', './preview/frame.html', ...['embed/', 'kernel/bridge.html', 'kernel/sandbox.html', 'kernel/sandbox-net.html'].map((p) => `./${RUNTIME}${p}`)];
-// Only the app's own old caches are cleared on update. Installed packages
+const ID = '__BBX_ID__'; // the build writes these two in
+const FILES = JSON.parse('__BBX_FILES__');
+const CACHE = `bbx-b${ID}`;
+// Only the app's own caches are cleared on update. Installed packages
 // (bbx-packs), npm modules (bbx-npm), in-browser models (webllm/*) and flags stay.
-const OWN = /^bbx-v\d+$/;
+const OWN = /^bbx-(v\d+|b[0-9a-f]+)$/;
 const FLAGS = 'bbx-flags';
 // The same absolute key from every page and from here (relative keys resolve differently).
 const COI_KEY = 'https://flags.browserbox.local/coi';
 
 self.addEventListener('install', (e) => {
-  // One by one: a page that fails to load is fetched on first use instead, and never stops the update.
   e.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) => Promise.allSettled(PRECACHE.map((u) => c.add(u))))
-      .then(() => self.skipWaiting()),
+    (async () => {
+      const cache = await caches.open(CACHE);
+      // Eight at a time, from the network (not the browser's own cache). One failure fails the install:
+      // the release in charge stays in charge, and the next visit tries again.
+      for (let i = 0; i < FILES.length; i += 8) {
+        await Promise.all(
+          FILES.slice(i, i + 8).map(async (f) => {
+            const res = await fetch(new Request(`./${f}`, { cache: 'reload' }));
+            if (!res.ok) throw new Error(`${f}: ${res.status}`);
+            // A folder's page answers for the folder too: /agent/ is agent/index.html.
+            if (f.endsWith('index.html')) await cache.put(`./${f.slice(0, -'index.html'.length)}`, res.clone());
+            await cache.put(`./${f}`, res);
+          }),
+        );
+      }
+      // The first install, or one replacing the earlier kind of worker, takes over at once.
+      // A new release waits for the page to switch (a "skip" message).
+      const first = !self.registration.active || (await caches.keys()).some((k) => /^bbx-v\d+$/.test(k));
+      if (first) await self.skipWaiting();
+    })(),
   );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => OWN.test(k) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => OWN.test(k) && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
   );
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data?.type === 'skip') void self.skipWaiting();
+  // How many BrowserBox windows are open, not counting the frames inside them (a page updates itself only when it is the only one).
+  else if (e.data?.type === 'count') e.waitUntil(self.clients.matchAll({ type: 'window' }).then((list) => e.ports[0]?.postMessage(list.filter((c) => c.frameType !== 'nested').length)));
 });
 
 // Whether to isolate, re-read at most every few seconds (the setting writes it to Cache Storage).
@@ -118,27 +144,11 @@ self.addEventListener('fetch', (e) => {
   if (req.method === 'POST' && url.origin === self.location.origin && url.pathname.endsWith('/agent/share-target')) return e.respondWith(receiveShare(req));
   if (req.method !== 'GET' || url.origin !== self.location.origin) return; // never touch LLM / network calls
   if (url.pathname.endsWith('/version.json')) return; // always the network: it says whether there is a newer version
-  const immutable = url.pathname.includes('/assets/');
-  const page = req.mode === 'navigate' || (req.headers.get('accept') ?? '').includes('text/html');
+  const page = req.mode === 'navigate'; // /agent/?profile=x is the page /agent/
   e.respondWith(
     (async () => {
-      const cache = await caches.open(CACHE);
-      const hit = (await cache.match(req)) ?? (await caches.open('bbx-packs').then((c) => c.match(req)));
-      const refresh = fetch(req)
-        .then((res) => {
-          if (res.ok) cache.put(req, res.clone());
-          return res;
-        })
-        .catch(() => hit);
-      let res;
-      if (hit && immutable) res = hit;
-      else if (hit && page) {
-        e.waitUntil(refresh);
-        res = (await Promise.race([refresh, new Promise((done) => setTimeout(() => done(hit), 3000))])) ?? hit;
-      } else if (hit) {
-        e.waitUntil(refresh);
-        res = hit;
-      } else res = (await refresh) ?? Response.error();
+      const hit = (await caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: page }))) ?? (await caches.open('bbx-packs').then((c) => c.match(req)));
+      const res = hit ?? (await fetch(req).catch(() => Response.error()));
       return (await isolated()) ? withIsolation(res) : res;
     })(),
   );

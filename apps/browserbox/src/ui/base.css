@@ -195,6 +195,15 @@ button, a, summary, label, input, select, textarea { touch-action: manipulation;
 .boot-console .term-scroll { padding: 14px 16px max(14px, env(safe-area-inset-bottom)); }
 
 /* Menus: popovers on wide screens, bottom sheets on phones (src/ui/menu.ts) */
+/* A search box over a long list of models (Settings, and the picker under the message box). */
+.ml { display: grid; gap: 6px; min-width: 0; }
+.ml-bar { display: flex; gap: 6px; }
+.ml-bar .input { flex: 1; min-width: 0; }
+.ml-scroll { max-height: 280px; overflow: auto; }
+.ml-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-note { padding: 6px 10px; color: var(--muted); font-size: 12px; }
+.ml .menu-check { margin-left: auto; color: var(--accent); }
+@media (min-width: 761px) { .menu:has(.ml) { width: 380px; max-width: calc(100vw - 24px); } }
 .menu-scrim { position: fixed; inset: 0; z-index: 1400; }
 .menu { position: fixed; z-index: 1401; min-width: 220px; max-width: min(320px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow: auto; padding: 6px; background: var(--raised); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
 .menu .pop-item .menu-text { display: grid; min-width: 0; flex: 1; }

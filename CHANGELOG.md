@@ -7,12 +7,23 @@ SDK and runtime have their own changelog in `packages/sdk/CHANGELOG.md`.
 
 ## 0.4.33
 
-- **Fixed "Files failed to start"** (or any app: "Failed to fetch dynamically
-  imported module") after an update. A release replaces the site's files, but a
-  tab left open, or a page kept in the cache, still asked for the old ones.
-  Pages now load from the network first (the cache answers when you are offline
-  or the network takes more than 3 seconds), and when a file turns out to be
-  gone the app reloads itself once to get the new version.
+- **Updates no longer break the app** ("Files failed to start", "Failed to
+  fetch dynamically imported module"). Each release is now cached whole, every
+  page and file, so BrowserBox works offline including the parts you never
+  opened, and a tab left open keeps its own files after an update. When you open
+  BrowserBox and a newer release is out, it downloads it whole and reloads onto
+  it by itself if that is the only window open; with other windows open it shows
+  **Update now**, which moves all of them together. If a file is ever missing,
+  the page reloads once to get the new release. The download is about 4.6 MB
+  compressed, once per release.
+- **Model lists are kept and searchable.** The models a service listed are saved
+  and show up again without testing the connection, with a search box (every
+  word must match) in Settings → Model.
+- **Pick any model from the message box.** The model button under the message
+  box opens the same search over every model of your API and local server, and
+  the in-browser ones; Refresh asks the service again.
+- Fixed: the "new version" check compared the wrong version number, so it could
+  miss an app-only release.
 
 ## 0.4.32
 

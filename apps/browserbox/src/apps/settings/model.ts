@@ -2,6 +2,7 @@ import { agentsOf } from '@/app/agents';
 import { builtinAvailability, DEFAULT_CONFIG, API_PRESETS, LOCAL_PRESETS, SEARCH_SERVICES, SECRET, hasServerWebTools, loadConfig, protocolOf, saveConfig, type AgentConfig, type ProviderId, type WebSearchService } from '@jeevanand/agent-browserbox/ui';
 import type { AppContext } from '@/ui/apps';
 import { debounce, h } from '@/ui/dom';
+import { cachedModels, modelList, rememberModels } from '@/ui/model-list';
 import { keyField } from './keyfield';
 import { webllmManager } from './webllm';
 import { errText, heading, nextId } from './nav';
@@ -101,8 +102,7 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
             if (other || !model.value.trim()) {
               model.value = 'model' in p ? p.model : '';
               saveModel();
-              found.hidden = true;
-              datalist.replaceChildren();
+              showModels();
               probeStatus.textContent = '';
             }
           },
@@ -131,6 +131,7 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
       if (v && v !== get().url) {
         put({ url: v });
         if (!local) keySlot.replaceChildren(apiKeyField());
+        showModels();
       }
     };
     baseUrl.addEventListener('input', debounce(saveBase, 500));
@@ -138,10 +139,7 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
     baseUrl.addEventListener('change', saveBase);
     syncHint();
 
-    const listId = nextId('models');
-    const datalist = h('datalist', { id: listId });
     const model = h('input', { class: 'input mono', value: get().model, placeholder: local ? 'e.g. qwen2.5-coder:7b' : 'e.g. claude-opus-5-5 or gpt-5.1-mini', autocomplete: 'off' });
-    model.setAttribute('list', listId); // `list` is a read-only property, so h() cannot set it
     const saveModel = () => {
       const v = model.value.trim();
       if (v !== get().model) put({ model: v });
@@ -149,12 +147,18 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
     model.addEventListener('input', debounce(saveModel, 500));
     model.addEventListener('change', saveModel);
 
-    const found = h('select', { class: 'select', hidden: true, 'aria-label': 'Available models' });
-    found.addEventListener('change', () => {
-      if (!found.value) return;
-      model.value = found.value;
+    // The models the service listed: kept between visits, searchable, one click to choose.
+    const pick = (id: string) => {
+      model.value = id;
       saveModel();
-    });
+      showModels();
+    };
+    const models = modelList({ groups: [], onRefresh: () => void test() });
+    function showModels(): void {
+      const ids = cachedModels(os, kind, get().url)?.ids ?? [];
+      models.update(ids.length ? [{ title: `${ids.length} model${ids.length === 1 ? '' : 's'}`, models: ids, active: model.value.trim(), onPick: pick }] : []);
+      models.el.hidden = !ids.length;
+    }
     const probeStatus = h('p', { class: 'st-note', 'aria-live': 'polite' });
     // API keys are kept per service, so the key field follows the address.
     const apiKeyField = () =>
@@ -176,9 +180,8 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
       try {
         // The kernel probes with the stored key; windows can never read secrets back.
         const ids = await Promise.race([agentsOf(os).probeModels(get().url, kind), new Promise<never>((_, no) => setTimeout(() => no(new Error(`No answer from ${get().url} within 10 seconds.`)), 10_000))]);
-        datalist.replaceChildren(...ids.map((id) => h('option', { value: id })));
-        found.replaceChildren(h('option', { value: '' }, `Choose from ${ids.length} model${ids.length === 1 ? '' : 's'}…`), ...ids.map((id) => h('option', { value: id }, id)));
-        found.hidden = ids.length === 0;
+        if (ids.length) rememberModels(os, kind, get().url, ids);
+        showModels();
         probeStatus.className = 'st-note st-ok';
         probeStatus.textContent = ids.length ? `Connected · ${ids.length} model${ids.length === 1 ? '' : 's'}` : local ? 'Connected, but no models are loaded. Pull or load one first.' : 'Connected, but no models are listed.';
         if (ids[0] && !get().model) {
@@ -193,6 +196,7 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
       }
     }
 
+    showModels();
     return h(
       'div',
       { class: 'st-panel' },
@@ -200,10 +204,10 @@ export function modelSection(ctx: AppContext, saved: () => void): HTMLElement {
       field('Base URL', baseUrl, h('div', null, hint, mixed)),
       keySlot,
       local ? null : relaySetup(baseUrl),
-      h('div', { class: 'row st-wrap' }, testBtn, found),
+      h('div', { class: 'row st-wrap' }, testBtn),
       probeStatus,
       field('Model', model),
-      datalist,
+      models.el,
     );
   }
 

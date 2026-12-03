@@ -11,6 +11,9 @@ export type MenuEntry =
 const PHONE = '(max-width: 760px)';
 let current: (() => void) | null = null;
 
+/** Closes the open menu, if any (for entries that take their own input). */
+export const closeMenu = (): void => current?.();
+
 /**
  * Opens a menu for `anchor`: a popover next to it on wide screens, a bottom
  * sheet on phones. Closes on selection, Escape, or a tap outside, and returns
@@ -64,7 +67,7 @@ export function openMenu(anchor: HTMLElement, entries: MenuEntry[], label: strin
       e.preventDefault();
       e.stopPropagation();
       close();
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !(e.target as Element | null)?.closest?.('.ml')) {
       e.preventDefault();
       const i = items.indexOf(document.activeElement as HTMLButtonElement);
       items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();

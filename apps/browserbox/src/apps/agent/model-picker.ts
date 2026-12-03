@@ -1,26 +1,24 @@
 import { loadConfig, saveConfig, type AgentConfig } from '@jeevanand/agent-browserbox/ui';
 import type { Kernel } from '@jeevanand/agent-browserbox-runtime/client';
-import type { MenuEntry } from '@/ui/menu';
-
-interface Choice {
-  group: string;
-  name: string;
-  hint: string;
-  active: (c: AgentConfig) => boolean;
-  patch: Partial<AgentConfig>;
-}
+import { agentsOf } from '@/app/agents';
+import { closeMenu, type MenuEntry } from '@/ui/menu';
+import { cachedModels, modelList, modelsStale, rememberModels, type ModelGroup } from '@/ui/model-list';
 
 const host = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 const webgpuName = (id: string) => id.replace(/-q4f16_1-MLC$/, '');
 
-/** One entry per configured source: the API, the local server and the in-browser model. */
-function choices(cfg: AgentConfig): Choice[] {
-  const list: Choice[] = [];
-  if (cfg.apiModel) list.push({ group: 'API', name: cfg.apiModel, hint: host(cfg.apiBaseUrl), active: (c) => c.provider === 'api', patch: { provider: 'api' } });
-  if (cfg.localModel) list.push({ group: 'Local server', name: cfg.localModel, hint: host(cfg.localBaseUrl), active: (c) => c.provider === 'local', patch: { provider: 'local' } });
-  list.push({ group: 'In this browser', name: webgpuName(cfg.webgpuModel), hint: 'WebGPU, offline', active: (c) => c.provider === 'webgpu', patch: { provider: 'webgpu' } });
-  if ('LanguageModel' in globalThis) list.push({ group: 'In this browser', name: 'Built-in model', hint: 'the browser’s own, offline', active: (c) => c.provider === 'builtin', patch: { provider: 'builtin' } });
-  return list;
+/** Every model the user can switch to, by source: the API and the local server list all the models they offered, the in-browser ones are one each. */
+function groupsOf(os: Kernel, cfg: AgentConfig, pick: (patch: Partial<AgentConfig>) => void): ModelGroup[] {
+  const groups: ModelGroup[] = [];
+  const served = (kind: 'api' | 'local', url: string, current: string, title: string, provider: 'api' | 'local', field: 'apiModel' | 'localModel') => {
+    const ids = [...new Set([current, ...(cachedModels(os, kind, url)?.ids ?? [])].filter(Boolean))];
+    if (ids.length) groups.push({ title: `${title} · ${host(url)}`, models: ids, active: cfg.provider === provider ? current : undefined, onPick: (id) => pick({ provider, [field]: id }) });
+  };
+  served('api', cfg.apiBaseUrl, cfg.apiModel, 'API', 'api', 'apiModel');
+  served('local', cfg.localBaseUrl, cfg.localModel, 'Local server', 'local', 'localModel');
+  const here = [{ name: webgpuName(cfg.webgpuModel), provider: 'webgpu' as const }, ...('LanguageModel' in globalThis ? [{ name: 'Built-in model', provider: 'builtin' as const }] : [])];
+  groups.push({ title: 'In this browser', models: here.map((m) => m.name), active: here.find((m) => m.provider === cfg.provider)?.name, onPick: (name) => pick({ provider: here.find((m) => m.name === name)!.provider }) });
+  return groups;
 }
 
 /** Short label for the composer button. */
@@ -31,23 +29,34 @@ export function modelLabel(cfg: AgentConfig): string {
   return webgpuName(cfg.webgpuModel);
 }
 
-/** Menu entries for switching model; `refresh` runs after a change. */
+const lastTry = new Map<string, number>();
+
+/** The entries of the model menu: a search box over every model, then Model settings. `refresh` runs after a change. */
 export function modelMenuEntries(os: Kernel, openSettings: () => void, refresh: () => void): MenuEntry[] {
-  const cfg = loadConfig(os);
-  const entries: MenuEntry[] = [];
-  let group = '';
-  for (const c of choices(cfg)) {
-    if (c.group !== group) entries.push({ group: (group = c.group) });
-    entries.push({
-      label: c.name,
-      hint: c.hint,
-      checked: c.active(cfg),
-      onSelect: () => {
-        saveConfig(os, c.patch);
-        refresh();
-      },
-    });
-  }
-  entries.push({ separator: true }, { label: 'Model settings…', icon: 'gear', onSelect: openSettings });
-  return entries;
+  const pick = (patch: Partial<AgentConfig>) => {
+    saveConfig(os, patch);
+    closeMenu();
+    refresh();
+  };
+  const groups = () => groupsOf(os, loadConfig(os), pick);
+  // The lists come from the cache at once; a missing or day-old one is asked for in the background (forced by Refresh).
+  const load = (force: boolean) => {
+    const cfg = loadConfig(os);
+    for (const [kind, url] of [['api', cfg.apiBaseUrl], ['local', cfg.localBaseUrl]] as const) {
+      const id = `${kind}:${url}`;
+      if (!force && (!modelsStale(cachedModels(os, kind, url)) || Date.now() - (lastTry.get(id) ?? 0) < 60_000)) continue;
+      lastTry.set(id, Date.now());
+      agentsOf(os)
+        .probeModels(url, kind)
+        .then((ids) => {
+          if (!ids.length) return;
+          rememberModels(os, kind, url, ids);
+          list.update(groups());
+        })
+        .catch(() => undefined); // no key yet, or the server is off: the cached list stays
+    }
+  };
+  const list = modelList({ groups: groups(), onRefresh: () => load(true), focus: true });
+  load(false);
+  return [{ element: list.el }, { separator: true }, { label: 'Model settings…', icon: 'gear', onSelect: openSettings }];
 }

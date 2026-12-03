@@ -1,5 +1,6 @@
-import { cpSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { extname, join, normalize } from 'node:path';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
@@ -14,7 +15,7 @@ const RUNTIME_VERSION: string = JSON.parse(readFileSync(new URL('../../packages/
 
 const versionOf = (rel: string): string => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8')).version;
 /** What this build is made of: written to version.json, and built into the pages to compare with it. */
-const BUILD = { app: versionOf('./package.json'), runtime: RUNTIME_VERSION, sdk: versionOf('../../packages/sdk/package.json'), agent: versionOf('../../packages/agent/package.json') };
+const BUILD = { app: versionOf('../../package.json'), runtime: RUNTIME_VERSION, sdk: versionOf('../../packages/sdk/package.json'), agent: versionOf('../../packages/agent/package.json') };
 
 const MIME: Record<string, string> = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -34,9 +35,17 @@ const shipRuntime = () => ({
     cpSync(await builtRuntime(), `${dir}/runtime/${RUNTIME_VERSION}`, { recursive: true });
     // Read by open pages (never from a cache) to tell people a newer version is out.
     writeFileSync(`${dir}/version.json`, JSON.stringify({ ...BUILD, built: new Date().toISOString() }, null, 2));
-    // The service worker precaches this runtime's pages.
+    // The service worker caches the whole release, so it needs the list of its files (and an id that changes with any of them).
     const sw = `${dir}/sw.js`;
-    if (existsSync(sw)) writeFileSync(sw, readFileSync(sw, 'utf8').replace('__BBX_RUNTIME__', `runtime/${RUNTIME_VERSION}/`));
+    if (existsSync(sw)) {
+      const files = (readdirSync(dir, { recursive: true }) as string[])
+        .map((f) => f.split(sep).join('/'))
+        .filter((f) => !['sw.js', 'version.json'].includes(f) && !f.endsWith('.map') && statSync(join(dir, f)).isFile())
+        .sort();
+      const hash = createHash('sha256');
+      for (const f of files) hash.update(f).update(readFileSync(join(dir, f)));
+      writeFileSync(sw, readFileSync(sw, 'utf8').replace('__BBX_ID__', hash.digest('hex').slice(0, 12)).replace("'__BBX_FILES__'", JSON.stringify(JSON.stringify(files))));
+    }
   },
   // The dev server serves the built runtime package at the same path.
   async configureServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: any, next: () => void) => void) => void } }) {
