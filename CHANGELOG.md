@@ -5,6 +5,16 @@ The app (agent window, desktop, docs) is released on its own, as a site:
 Each section becomes the "What's new" part of the GitHub release notes. The
 SDK and runtime have their own changelog in `packages/sdk/CHANGELOG.md`.
 
+## 0.4.34
+
+- **Security**: the yaml, sheet, pdf and docx packages use newer libraries
+  without known security problems (the old ones could hang, or at worst run
+  code, on a malicious file). If you have any of them installed, update them:
+  Settings → Packages → Update, or `pkg upgrade` in the terminal.
+- Fixed: the agent could not submit a form or press keys in a page it was
+  testing with the preview tool, on newer versions of Chrome (they no longer
+  let a page in a frame take the keyboard focus by itself).
+
 ## 0.4.33
 
 - **Updates no longer break the app** ("Files failed to start", "Failed to

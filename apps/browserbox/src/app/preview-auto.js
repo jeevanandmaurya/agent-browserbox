@@ -148,8 +148,32 @@
     else el.value = value;
   }
   function fire(el, type, init) {
-    var E = /^(key)/.test(type) ? KeyboardEvent : /^(pointer)/.test(type) && window.PointerEvent ? PointerEvent : /^(mouse|click)/.test(type) ? MouseEvent : Event;
+    var E = /^(key)/.test(type) ? KeyboardEvent : /^(pointer)/.test(type) && window.PointerEvent ? PointerEvent : /^(mouse|click)/.test(type) ? MouseEvent : /^focus/.test(type) ? FocusEvent : Event;
     el.dispatchEvent(new E(type, Object.assign({ bubbles: true, cancelable: true, composed: true }, init || {})));
+  }
+  // The element in use. Chrome no longer lets a page in a frame take the focus without a
+  // person's click or key (focus-without-user-activation), so document.activeElement may not
+  // say: the tool keeps track, and tells the page with the events a real focus would send.
+  var current = null;
+  function focusOn(el) {
+    if (current === el && document.activeElement !== el) return;
+    var before = current;
+    current = el;
+    if (el.focus) el.focus();
+    if (document.activeElement === el) return;
+    var quiet = { bubbles: false, cancelable: false };
+    var loud = { cancelable: false };
+    if (before && before.isConnected) {
+      before.dispatchEvent(new FocusEvent('blur', quiet));
+      fire(before, 'focusout', loud);
+    }
+    el.dispatchEvent(new FocusEvent('focus', quiet));
+    fire(el, 'focusin', loud);
+  }
+  function focused() {
+    var a = document.activeElement;
+    if (a && a !== document.body) return a;
+    return current && current.isConnected ? current : document.body;
   }
   var actions = {
     snapshot: function (a) {
@@ -164,7 +188,7 @@
       var at = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
       fire(el, 'pointerdown', at);
       fire(el, 'mousedown', at);
-      if (el.focus) el.focus();
+      focusOn(el);
       fire(el, 'pointerup', at);
       fire(el, 'mouseup', at);
       el.click();
@@ -172,7 +196,7 @@
     },
     type: function (a) {
       var el = find(a);
-      if (el.focus) el.focus();
+      focusOn(el);
       if (el.getAttribute('contenteditable') === 'true') el.textContent = a.clear === false ? el.textContent + a.value : a.value;
       else setValue(el, a.clear === false ? el.value + a.value : String(a.value));
       fire(el, 'input', { data: String(a.value), inputType: 'insertText' });
@@ -196,7 +220,7 @@
       return describe(el, interactive(el) || 'checkbox');
     },
     press: function (a) {
-      var target = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body;
+      var target = focused();
       var key = String(a.key || 'Enter');
       var codes = { Enter: 13, Escape: 27, Tab: 9, Backspace: 8, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, ' ': 32 };
       var init = { key: key, code: key.length === 1 ? 'Key' + key.toUpperCase() : key, keyCode: codes[key] || key.toUpperCase().charCodeAt(0), which: codes[key] || 0 };

@@ -6,8 +6,8 @@
   "type": "module",
   "dependencies": {
     "@jeevanand/agent-browserbox": "^0.4.3",
-    "@jeevanand/agent-browserbox-sdk": "^0.4.3",
-    "@jeevanand/agent-browserbox-runtime": "^0.4.3"
+    "@jeevanand/agent-browserbox-sdk": "^0.4.4",
+    "@jeevanand/agent-browserbox-runtime": "^0.4.4"
   },
   "scripts": {
     "build": "vite build --config vite.config.ts",

@@ -60,7 +60,7 @@ function respond(r) {
     if (last.role === 'user') return call('preview', { action: 'open', target: '/home/agent/guestbook/index.html' });
     if (last.content.startsWith('Opened')) return call('preview', { action: 'type', ref: 1, value: 'Ada was here', submit: true });
     if (last.content.startsWith('typed into')) return call('preview', { action: 'snapshot' });
-    if (last.content.startsWith('Page:') && !last.content.includes('EVAL')) return call('preview', { action: 'eval', code: "'EVAL ' + document.querySelectorAll('li').length" });
+    if (last.content.startsWith('Page:') && !last.content.includes('EVAL')) return call('preview', { action: 'eval', code: "'EVAL ' + [...document.querySelectorAll('li')].map((l) => l.textContent).join() + ' focus=' + list.dataset.focus" });
     if (last.content.startsWith('EVAL')) return call('preview', { action: 'screenshot' });
     if (last.content.startsWith('Screenshot')) return text(`PREVIEW DONE ${msgs.filter((m) => m.role === 'tool').map((m) => m.content.split('\n')[0]).join(' | ')}`);
   }
@@ -1843,8 +1843,9 @@ await check('the preview tool: the agent opens its page, types, reads, checks an
       bbx.perms.mode = 'auto';
       return bbx.fs.writeFile(
         '/home/agent/guestbook/index.html',
-        `<!doctype html><title>Guestbook</title><h1>Guestbook</h1><form id=f><input id=name aria-label="Your name"><button>Sign</button></form><ul id=list></ul><script>
-        f.onsubmit = (e) => { e.preventDefault(); const li = document.createElement('li'); li.textContent = name.value; list.append(li); name.value = ''; console.log('signed'); };
+        `<!doctype html><title>Guestbook</title><h1>Guestbook</h1><form id=f><input id=who aria-label="Your name"><button>Sign</button></form><ul id=list></ul><script>
+        who.onfocus = () => { list.dataset.focus = 'yes'; };
+        f.onsubmit = (e) => { e.preventDefault(); const li = document.createElement('li'); li.textContent = who.value; list.append(li); who.value = ''; console.log('signed'); };
         </script>`,
       );
     });
@@ -1856,12 +1857,12 @@ await check('the preview tool: the agent opens its page, types, reads, checks an
     const all = results.join('\n---\n');
     if (!/\[1\] textbox "Your name"/.test(all)) throw new Error(`open did not list the field: ${all.slice(0, 400)}`);
     if (!all.includes('Ada was here')) throw new Error(`the typed entry was not on the page: ${all.slice(0, 600)}`);
-    if (!all.includes('EVAL 1')) throw new Error(`eval: ${all.slice(-400)}`);
+    if (!all.includes('EVAL Ada was here focus=yes')) throw new Error(`eval: ${all.slice(-400)}`);
     if (!/Screenshot of Guestbook \(1280×800\)/.test(all)) throw new Error(`screenshot: ${all.slice(-300)}`);
     // The screenshot went to the model as an image.
     const sawImage = requests.slice(before).some((r) => JSON.stringify(r.messages).includes('data:image/png;base64'));
     if (!sawImage) throw new Error('the screenshot was not shown to the model');
-    return 'opened (fields numbered), typed and submitted, read the new entry, eval → 1, screenshot shown to the model';
+    return 'opened (fields numbered), typed and submitted, found the new entry in the page’s list, screenshot shown to the model';
   } finally {
     await ctx.close();
   }

@@ -5,7 +5,7 @@ Covers both `@jeevanand/agent-browserbox-sdk` (the SDK) and
 together with the same version. Each section becomes the "What's new" part of
 the GitHub release notes.
 
-## 0.4.4 (not released yet)
+## 0.4.4
 
 - **Security**: packages in the index use library versions without known
   advisories: yaml (js-yaml 4.3.3), sheet (SheetJS 0.20.3), pdf (pdf.js
