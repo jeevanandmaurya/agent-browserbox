@@ -54,33 +54,14 @@ export function validatePackage(p: unknown): ExternalPackage {
 }
 
 /**
- * A self-contained ES module (one file, its names exported at the end, as
- * bundlers write them) as a function body that fills `module.exports`.
- */
-export function esmToCjs(path: string, code: string): string {
-  const m = /\bexport\s*\{([^{}]*)\}\s*;?\s*(?:\/\/[^\n]*\s*)*$/.exec(code);
-  if (!m) throw new Error(`${path}: only ES modules that end with export { … } can be loaded`);
-  const names = m[1]!
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((s) => {
-      const [local, as = local] = s.split(/\s+as\s+/);
-      return `${JSON.stringify(as)}: ${local}`;
-    });
-  // There is no module address here: code that looks for files next to itself has to be told where they are.
-  return `'use strict';\n${code.slice(0, m.index).replace(/\bimport\.meta\b/g, '({ url: "" })')}\nmodule.exports = { ${names.join(', ')} };`;
-}
-
-/**
  * A JavaScript program with libraries: each library runs once with its own
- * `module`/`exports` (so UMD and CommonJS builds export there; an `.mjs` file
- * is an ES module), and the entry gets them with `require(path)`.
+ * `module`/`exports` (so UMD and CommonJS builds export there), and the entry
+ * gets them with `require(path)`.
  */
 export function bundleJs(libs: ReadonlyArray<readonly [string, string]>, entry: string): string {
   const parts = libs.map(
     ([path, code]) =>
-      `{ const module = { exports: {} }; (function (module, exports, define, self, window) {\n${path.endsWith('.mjs') ? esmToCjs(path, code) : code}\n}).call(globalThis, module, module.exports, undefined, globalThis, globalThis); __libs[${JSON.stringify(path)}] = module.exports; }`,
+      `{ const module = { exports: {} }; (function (module, exports, define, self, window) {\n${code}\n}).call(globalThis, module, module.exports, undefined, globalThis, globalThis); __libs[${JSON.stringify(path)}] = module.exports; }`,
   );
   // \`require\` exists (undefined) while the libraries run: many check \`typeof require\`, which must not throw.
   return `const __libs = {};\nlet require;\n${parts.join('\n')}\nrequire = (p) => { const m = __libs[p] ?? __libs[String(p).replace(/^\\.\\//, '')]; if (m === undefined) throw new Error('cannot require ' + p); return m; };\n${entry}`;

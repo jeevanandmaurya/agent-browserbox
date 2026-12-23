@@ -156,6 +156,18 @@ jobs:
           fi
 
       # ---- app: the built site, zipped ---------------------------------------------
+      # The site serves runtimes from SDK releases only (pages.yml): an app that needs
+      # one that is not released would not start for anyone.
+      - name: Check that the runtime the app needs is released
+        if: steps.what.outputs.kind == 'app'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./packages/runtime/package.json').version")
+          if ! gh release view "sdk-v$v" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "agent-browserbox-runtime-$v.zip"; then
+            echo "::error::the app needs runtime $v, which is not released: release sdk-v$v first"
+            exit 1
+          fi
       - name: Build the app
         if: steps.what.outputs.kind == 'app'
         run: npm run build

@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23",
+ "updated": "2026-11-24",
  "packages": [
   {
    "id": "quickjs",
@@ -161,7 +161,7 @@
   },
   {
    "id": "yaml",
-   "version": "4.3.3",
+   "version": "4.1.0",
    "kind": "js",
    "summary": "yaml2json and json2yaml (js-yaml)",
    "license": "MIT",
@@ -189,9 +189,9 @@
    "files": [
     {
      "path": "dist/js-yaml.min.js",
-     "url": "https://cdn.jsdelivr.net/npm/js-yaml@4.3.3/dist/js-yaml.min.js",
-     "sha256": "51ab4b7f187cc9b410a061a2e28d5800cac6b43a69d4a5fa8f6ce6f02b2f83a1",
-     "bytes": 44003
+     "url": "https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js",
+     "sha256": "45dc3dd03dc07a06705a2c2989b8c7f709013f04bd5386e3279d4e447f07ebd7",
+     "bytes": 39430
     },
     {
      "path": "yaml.js",
@@ -203,7 +203,7 @@
   },
   {
    "id": "sheet",
-   "version": "0.20.3",
+   "version": "0.18.5",
    "kind": "js",
    "summary": "Spreadsheets: Excel, OpenDocument, CSV and JSON (sheet info|csv|json|make|convert)",
    "license": "Apache-2.0",
@@ -219,9 +219,9 @@
    "files": [
     {
      "path": "lib/xlsx.full.min.js",
-     "url": "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
-     "sha256": "cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41",
-     "bytes": 951904
+     "url": "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+     "sha256": "c9506197caf809a075b6dee1da0d36fb19da7158ffe8a88e7b0c96c5d8623c99",
+     "bytes": 881727
     },
     {
      "path": "sheet.js",
@@ -233,7 +233,7 @@
   },
   {
    "id": "pdf",
-   "version": "1.17.1-2",
+   "version": "1.17.1",
    "kind": "js",
    "summary": "PDF files: info, text, merge, pick pages, rotate, pictures or text to PDF (pdf-lib, pdf.js)",
    "license": "MIT AND Apache-2.0",
@@ -243,8 +243,8 @@
      "run": "pdf.js",
      "load": [
       "lib/pdf-lib.min.js",
-      "lib/pdf.worker.min.mjs",
-      "lib/pdf.min.mjs"
+      "lib/pdf.worker.min.js",
+      "lib/pdf.min.js"
      ]
     }
    },
@@ -256,28 +256,28 @@
      "bytes": 525099
     },
     {
-     "path": "lib/pdf.min.mjs",
-     "url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs",
-     "sha256": "44ec6f011027ee77791386b66c14876a5fc29e20bf0433c07c6726fff7212b72",
-     "bytes": 398237
+     "path": "lib/pdf.min.js",
+     "url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js",
+     "sha256": "978fd1b2d134a98e98966186a97777bebf87d8e770dadab1ece3687e21a5aa6c",
+     "bytes": 377116
     },
     {
-     "path": "lib/pdf.worker.min.mjs",
-     "url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs",
-     "sha256": "bd88805178a26c729db8c0107a5b630cb900ec070f4d8c7529a3e45530afd41d",
-     "bytes": 1417586
+     "path": "lib/pdf.worker.min.js",
+     "url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js",
+     "sha256": "38cde5311957b86bc3669f93e7d2566de333a90055ed6635bef60d9bf00e96f2",
+     "bytes": 1133660
     },
     {
      "path": "pdf.js",
-     "text": "// pdf: read, combine and make PDF files (pdf-lib; text with pdf.js).\nconst PDFLib = require('lib/pdf-lib.min.js');\nconst usage = `usage: pdf <command> …\n  pdf info file.pdf                        pages, size, title, author\n  pdf text file.pdf [--pages 1-3] [-o out.txt]   the text, page by page\n  pdf merge a.pdf b.pdf … -o out.pdf\n  pdf pages file.pdf --pages 1-3,7 -o out.pdf    keep (and order) some pages\n  pdf rotate file.pdf 90 [--pages 2,4] -o out.pdf\n  pdf images a.png b.jpg … -o out.pdf      one page per picture (PNG or JPEG)\n  pdf from-text notes.txt|notes.md [-o out.pdf] [--title T]   plain text laid out on A4\nPages are numbered from 1; ranges like 2-5, lists like 1,3,9-10.`;\nconst opts = { out: null, pages: null, title: null };\nconst rest = [];\nfor (let i = 0; i < args.length; i++) {\n  const a = args[i];\n  if (a === '-h' || a === '--help') return print(usage);\n  if (a === '-o' || a === '--output') opts.out = args[++i];\n  else if (a === '--pages' || a === '-p') opts.pages = args[++i];\n  else if (a === '--title') opts.title = args[++i];\n  else rest.push(a);\n}\nconst [cmd, ...files] = rest;\nif (!cmd) return print(usage);\nconst fail = (msg) => (console.error(`pdf: ${msg}`), exit(1));\nconst pagesOf = (spec, count) => {\n  if (!spec) return [...Array(count).keys()];\n  const out = [];\n  for (const part of String(spec).split(',')) {\n    const m = /^\\s*(\\d+)\\s*(?:-\\s*(\\d+|end))?\\s*$/.exec(part);\n    if (!m) fail(`bad page range \"${part}\"`);\n    const a = Number(m[1]);\n    const b = m[2] === undefined ? a : m[2] === 'end' ? count : Number(m[2]);\n    for (let p = a; a <= b ? p <= b : p >= b; p += a <= b ? 1 : -1) {\n      if (p < 1 || p > count) fail(`page ${p} does not exist (the file has ${count})`);\n      out.push(p - 1);\n    }\n  }\n  return out;\n};\nconst load = async (p) => PDFLib.PDFDocument.load(await fs.readFile(p), { ignoreEncryption: true });\nconst save = async (doc) => {\n  if (!opts.out) fail('where to? add -o out.pdf');\n  const bytes = await doc.save();\n  await fs.writeFile(opts.out, bytes);\n  print(`wrote ${opts.out} (${doc.getPageCount()} page${doc.getPageCount() === 1 ? '' : 's'}, ${Math.round(bytes.length / 1024)} KB)`);\n};\n\nif (cmd === 'info') {\n  if (!files[0]) fail('which file?');\n  const doc = await load(files[0]);\n  const p = doc.getPage(0).getSize();\n  const meta = [['title', doc.getTitle()], ['author', doc.getAuthor()], ['subject', doc.getSubject()], ['creator', doc.getCreator()], ['created', doc.getCreationDate()?.toISOString()]].filter(([, v]) => v);\n  print(`${files[0]}: ${doc.getPageCount()} pages, first page ${Math.round(p.width)}×${Math.round(p.height)} pt (${(p.width / 72 * 25.4).toFixed(0)}×${(p.height / 72 * 25.4).toFixed(0)} mm)`);\n  for (const [k, v] of meta) print(`${k}: ${v}`);\n} else if (cmd === 'text') {\n  if (!files[0]) fail('which file?');\n  // pdf.js, run on this thread (its worker code is loaded as a library).\n  globalThis.pdfjsWorker = require('lib/pdf.worker.min.mjs');\n  const pdfjs = require('lib/pdf.min.mjs');\n  const doc = await pdfjs.getDocument({ data: await fs.readFile(files[0]), isEvalSupported: false, useSystemFonts: false, disableFontFace: true, verbosity: 0 }).promise;\n  const parts = [];\n  for (const i of pagesOf(opts.pages, doc.numPages)) {\n    const page = await doc.getPage(i + 1);\n    const content = await page.getTextContent();\n    let text = '';\n    for (const item of content.items) text += (item.str ?? '') + (item.hasEOL ? '\\n' : item.str && !item.str.endsWith(' ') ? ' ' : '');\n    parts.push(`--- page ${i + 1} ---\\n${text.replace(/[ \\t]+\\n/g, '\\n').trim()}`);\n  }\n  const all = parts.join('\\n\\n');\n  if (opts.out) {\n    await fs.writeFile(opts.out, all);\n    print(`wrote ${opts.out}`);\n  } else print(all || '(no text: a scanned PDF needs OCR, see the ocr package)');\n} else if (cmd === 'merge') {\n  if (files.length < 2) fail('give two or more PDF files');\n  const out = await PDFLib.PDFDocument.create();\n  for (const f of files) {\n    const src = await load(f);\n    for (const p of await out.copyPages(src, src.getPageIndices())) out.addPage(p);\n  }\n  await save(out);\n} else if (cmd === 'pages') {\n  if (!files[0]) fail('which file?');\n  const src = await load(files[0]);\n  const out = await PDFLib.PDFDocument.create();\n  for (const p of await out.copyPages(src, pagesOf(opts.pages, src.getPageCount()))) out.addPage(p);\n  await save(out);\n} else if (cmd === 'rotate') {\n  const [file, deg] = files;\n  if (!file || !/^-?\\d+$/.test(deg ?? '') || Number(deg) % 90) fail('usage: pdf rotate file.pdf 90|180|270 [--pages …] -o out.pdf');\n  const doc = await load(file);\n  for (const i of pagesOf(opts.pages, doc.getPageCount())) {\n    const page = doc.getPage(i);\n    page.setRotation(PDFLib.degrees((page.getRotation().angle + Number(deg) + 360) % 360));\n  }\n  await save(doc);\n} else if (cmd === 'images') {\n  if (!files.length) fail('give PNG or JPEG files');\n  const doc = await PDFLib.PDFDocument.create();\n  for (const f of files) {\n    const bytes = await fs.readFile(f);\n    const png = bytes[0] === 0x89 && bytes[1] === 0x50;\n    const jpg = bytes[0] === 0xff && bytes[1] === 0xd8;\n    if (!png && !jpg) fail(`${f}: only PNG and JPEG pictures`);\n    const img = png ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);\n    doc.addPage([img.width, img.height]).drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });\n  }\n  await save(doc);\n} else if (cmd === 'from-text') {\n  if (!files[0]) fail('which file?');\n  const src = await fs.readText(files[0]);\n  const md = /\\.md$/i.test(files[0]);\n  opts.out ??= files[0].replace(/\\.[^./]+$/, '') + '.pdf';\n  const doc = await PDFLib.PDFDocument.create();\n  const fonts = { body: await doc.embedFont(PDFLib.StandardFonts.Helvetica), bold: await doc.embedFont(PDFLib.StandardFonts.HelveticaBold), mono: await doc.embedFont(PDFLib.StandardFonts.Courier) };\n  doc.setTitle(opts.title ?? (/^#\\s+(.+)$/m.exec(src)?.[1] ?? files[0].replace(/^.*\\//, '')));\n  // The standard fonts only have Western European letters: others become '?'.\n  const safe = (t) => t.replace(/[‘’]/g, \"'\").replace(/[“”]/g, '\"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\\x20-\\x7e\\xa0-\\xff]/g, '?');\n  const [W, H, M] = [595.28, 841.89, 56];\n  let page = doc.addPage([W, H]);\n  let y = H - M;\n  const line = (text, font, size, gap = 1.35) => {\n    if (y - size < M) {\n      page = doc.addPage([W, H]);\n      y = H - M;\n    }\n    page.drawText(text, { x: M, y: y - size, size, font });\n    y -= size * gap;\n  };\n  const wrap = (text, font, size) => {\n    const words = safe(text).split(/(\\s+)/);\n    let cur = '';\n    for (const w of words) {\n      if (cur && font.widthOfTextAtSize((cur + w).trimEnd(), size) > W - 2 * M) {\n        line(cur.trimEnd(), font, size);\n        cur = w.trimStart();\n      } else cur += w;\n    }\n    line(cur.trimEnd(), font, size);\n  };\n  let code = false;\n  for (const raw of src.replace(/\\r\\n?/g, '\\n').split('\\n')) {\n    if (md && /^\\s*```/.test(raw)) {\n      code = !code;\n      continue;\n    }\n    if (code) {\n      line(safe(raw) || ' ', fonts.mono, 9.5, 1.3);\n      continue;\n    }\n    const h = md && /^(#{1,6})\\s+(.*)$/.exec(raw);\n    if (h) {\n      y -= 6;\n      wrap(h[2].replace(/[*_`]/g, ''), fonts.bold, [20, 16, 13.5, 12, 11, 11][h[1].length - 1]);\n      y -= 2;\n    } else if (!raw.trim()) y -= 7;\n    else wrap(md ? raw.replace(/\\*\\*|__|`/g, '').replace(/(^|\\W)[*_](\\S[^*_]*?)[*_](?=\\W|$)/g, '$1$2').replace(/^\\s*[-*+]\\s+/, '• ').replace(/\\[([^\\]]+)\\]\\(([^)]+)\\)/g, '$1 ($2)') : raw, fonts.body, 11);\n  }\n  await save(doc);\n} else fail(`unknown command ${cmd}\\n${usage}`);\n",
-     "sha256": "93abad2f8c20523553cb6ec19172a4e8de06002306f9495fdfa6efa33ef35ac1",
-     "bytes": 7615
+     "text": "// pdf: read, combine and make PDF files (pdf-lib; text with pdf.js).\nconst PDFLib = require('lib/pdf-lib.min.js');\nconst usage = `usage: pdf <command> …\n  pdf info file.pdf                        pages, size, title, author\n  pdf text file.pdf [--pages 1-3] [-o out.txt]   the text, page by page\n  pdf merge a.pdf b.pdf … -o out.pdf\n  pdf pages file.pdf --pages 1-3,7 -o out.pdf    keep (and order) some pages\n  pdf rotate file.pdf 90 [--pages 2,4] -o out.pdf\n  pdf images a.png b.jpg … -o out.pdf      one page per picture (PNG or JPEG)\n  pdf from-text notes.txt|notes.md [-o out.pdf] [--title T]   plain text laid out on A4\nPages are numbered from 1; ranges like 2-5, lists like 1,3,9-10.`;\nconst opts = { out: null, pages: null, title: null };\nconst rest = [];\nfor (let i = 0; i < args.length; i++) {\n  const a = args[i];\n  if (a === '-h' || a === '--help') return print(usage);\n  if (a === '-o' || a === '--output') opts.out = args[++i];\n  else if (a === '--pages' || a === '-p') opts.pages = args[++i];\n  else if (a === '--title') opts.title = args[++i];\n  else rest.push(a);\n}\nconst [cmd, ...files] = rest;\nif (!cmd) return print(usage);\nconst fail = (msg) => (console.error(`pdf: ${msg}`), exit(1));\nconst pagesOf = (spec, count) => {\n  if (!spec) return [...Array(count).keys()];\n  const out = [];\n  for (const part of String(spec).split(',')) {\n    const m = /^\\s*(\\d+)\\s*(?:-\\s*(\\d+|end))?\\s*$/.exec(part);\n    if (!m) fail(`bad page range \"${part}\"`);\n    const a = Number(m[1]);\n    const b = m[2] === undefined ? a : m[2] === 'end' ? count : Number(m[2]);\n    for (let p = a; a <= b ? p <= b : p >= b; p += a <= b ? 1 : -1) {\n      if (p < 1 || p > count) fail(`page ${p} does not exist (the file has ${count})`);\n      out.push(p - 1);\n    }\n  }\n  return out;\n};\nconst load = async (p) => PDFLib.PDFDocument.load(await fs.readFile(p), { ignoreEncryption: true });\nconst save = async (doc) => {\n  if (!opts.out) fail('where to? add -o out.pdf');\n  const bytes = await doc.save();\n  await fs.writeFile(opts.out, bytes);\n  print(`wrote ${opts.out} (${doc.getPageCount()} page${doc.getPageCount() === 1 ? '' : 's'}, ${Math.round(bytes.length / 1024)} KB)`);\n};\n\nif (cmd === 'info') {\n  if (!files[0]) fail('which file?');\n  const doc = await load(files[0]);\n  const p = doc.getPage(0).getSize();\n  const meta = [['title', doc.getTitle()], ['author', doc.getAuthor()], ['subject', doc.getSubject()], ['creator', doc.getCreator()], ['created', doc.getCreationDate()?.toISOString()]].filter(([, v]) => v);\n  print(`${files[0]}: ${doc.getPageCount()} pages, first page ${Math.round(p.width)}×${Math.round(p.height)} pt (${(p.width / 72 * 25.4).toFixed(0)}×${(p.height / 72 * 25.4).toFixed(0)} mm)`);\n  for (const [k, v] of meta) print(`${k}: ${v}`);\n} else if (cmd === 'text') {\n  if (!files[0]) fail('which file?');\n  // pdf.js, run on this thread (its worker code is loaded as a library).\n  globalThis.pdfjsWorker = require('lib/pdf.worker.min.js');\n  const pdfjs = require('lib/pdf.min.js');\n  const doc = await pdfjs.getDocument({ data: await fs.readFile(files[0]), isEvalSupported: false, useSystemFonts: false, disableFontFace: true, verbosity: 0 }).promise;\n  const parts = [];\n  for (const i of pagesOf(opts.pages, doc.numPages)) {\n    const page = await doc.getPage(i + 1);\n    const content = await page.getTextContent();\n    let text = '';\n    for (const item of content.items) text += (item.str ?? '') + (item.hasEOL ? '\\n' : item.str && !item.str.endsWith(' ') ? ' ' : '');\n    parts.push(`--- page ${i + 1} ---\\n${text.replace(/[ \\t]+\\n/g, '\\n').trim()}`);\n  }\n  const all = parts.join('\\n\\n');\n  if (opts.out) {\n    await fs.writeFile(opts.out, all);\n    print(`wrote ${opts.out}`);\n  } else print(all || '(no text: a scanned PDF needs OCR, see the ocr package)');\n} else if (cmd === 'merge') {\n  if (files.length < 2) fail('give two or more PDF files');\n  const out = await PDFLib.PDFDocument.create();\n  for (const f of files) {\n    const src = await load(f);\n    for (const p of await out.copyPages(src, src.getPageIndices())) out.addPage(p);\n  }\n  await save(out);\n} else if (cmd === 'pages') {\n  if (!files[0]) fail('which file?');\n  const src = await load(files[0]);\n  const out = await PDFLib.PDFDocument.create();\n  for (const p of await out.copyPages(src, pagesOf(opts.pages, src.getPageCount()))) out.addPage(p);\n  await save(out);\n} else if (cmd === 'rotate') {\n  const [file, deg] = files;\n  if (!file || !/^-?\\d+$/.test(deg ?? '') || Number(deg) % 90) fail('usage: pdf rotate file.pdf 90|180|270 [--pages …] -o out.pdf');\n  const doc = await load(file);\n  for (const i of pagesOf(opts.pages, doc.getPageCount())) {\n    const page = doc.getPage(i);\n    page.setRotation(PDFLib.degrees((page.getRotation().angle + Number(deg) + 360) % 360));\n  }\n  await save(doc);\n} else if (cmd === 'images') {\n  if (!files.length) fail('give PNG or JPEG files');\n  const doc = await PDFLib.PDFDocument.create();\n  for (const f of files) {\n    const bytes = await fs.readFile(f);\n    const png = bytes[0] === 0x89 && bytes[1] === 0x50;\n    const jpg = bytes[0] === 0xff && bytes[1] === 0xd8;\n    if (!png && !jpg) fail(`${f}: only PNG and JPEG pictures`);\n    const img = png ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);\n    doc.addPage([img.width, img.height]).drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });\n  }\n  await save(doc);\n} else if (cmd === 'from-text') {\n  if (!files[0]) fail('which file?');\n  const src = await fs.readText(files[0]);\n  const md = /\\.md$/i.test(files[0]);\n  opts.out ??= files[0].replace(/\\.[^./]+$/, '') + '.pdf';\n  const doc = await PDFLib.PDFDocument.create();\n  const fonts = { body: await doc.embedFont(PDFLib.StandardFonts.Helvetica), bold: await doc.embedFont(PDFLib.StandardFonts.HelveticaBold), mono: await doc.embedFont(PDFLib.StandardFonts.Courier) };\n  doc.setTitle(opts.title ?? (/^#\\s+(.+)$/m.exec(src)?.[1] ?? files[0].replace(/^.*\\//, '')));\n  // The standard fonts only have Western European letters: others become '?'.\n  const safe = (t) => t.replace(/[‘’]/g, \"'\").replace(/[“”]/g, '\"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\\x20-\\x7e\\xa0-\\xff]/g, '?');\n  const [W, H, M] = [595.28, 841.89, 56];\n  let page = doc.addPage([W, H]);\n  let y = H - M;\n  const line = (text, font, size, gap = 1.35) => {\n    if (y - size < M) {\n      page = doc.addPage([W, H]);\n      y = H - M;\n    }\n    page.drawText(text, { x: M, y: y - size, size, font });\n    y -= size * gap;\n  };\n  const wrap = (text, font, size) => {\n    const words = safe(text).split(/(\\s+)/);\n    let cur = '';\n    for (const w of words) {\n      if (cur && font.widthOfTextAtSize((cur + w).trimEnd(), size) > W - 2 * M) {\n        line(cur.trimEnd(), font, size);\n        cur = w.trimStart();\n      } else cur += w;\n    }\n    line(cur.trimEnd(), font, size);\n  };\n  let code = false;\n  for (const raw of src.replace(/\\r\\n?/g, '\\n').split('\\n')) {\n    if (md && /^\\s*```/.test(raw)) {\n      code = !code;\n      continue;\n    }\n    if (code) {\n      line(safe(raw) || ' ', fonts.mono, 9.5, 1.3);\n      continue;\n    }\n    const h = md && /^(#{1,6})\\s+(.*)$/.exec(raw);\n    if (h) {\n      y -= 6;\n      wrap(h[2].replace(/[*_`]/g, ''), fonts.bold, [20, 16, 13.5, 12, 11, 11][h[1].length - 1]);\n      y -= 2;\n    } else if (!raw.trim()) y -= 7;\n    else wrap(md ? raw.replace(/\\*\\*|__|`/g, '').replace(/(^|\\W)[*_](\\S[^*_]*?)[*_](?=\\W|$)/g, '$1$2').replace(/^\\s*[-*+]\\s+/, '• ').replace(/\\[([^\\]]+)\\]\\(([^)]+)\\)/g, '$1 ($2)') : raw, fonts.body, 11);\n  }\n  await save(doc);\n} else fail(`unknown command ${cmd}\\n${usage}`);\n",
+     "sha256": "32cd6f4fe0aaaa13cf8d96651394a940593e1458585f7d85579fc9aa7b3a6a24",
+     "bytes": 7613
     }
    ]
   },
   {
    "id": "docx",
-   "version": "1.13.1",
+   "version": "1.11.0",
    "kind": "js",
    "summary": "Word documents to text, HTML or Markdown (docx text|html|md, mammoth)",
    "license": "BSD-2-Clause",
@@ -293,9 +293,9 @@
    "files": [
     {
      "path": "lib/mammoth.browser.min.js",
-     "url": "https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js",
-     "sha256": "766d130ab1feed41391ca340ac880f04452688d435d696859b9e2f5c8bbbc10e",
-     "bytes": 405200
+     "url": "https://cdn.jsdelivr.net/npm/mammoth@1.11.0/mammoth.browser.min.js",
+     "sha256": "62773d3b21c7130342148e78abf7b97dbd3103463d3ffc5a68601a2a007e1cf1",
+     "bytes": 635562
     },
     {
      "path": "docx.js",
