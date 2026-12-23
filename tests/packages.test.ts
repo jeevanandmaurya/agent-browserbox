@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bundleJs, compareVersions, parseDep, sha256, validatePackage } from '../packages/runtime/src/kernel/packages';
+import { bundleJs, esmToCjs, compareVersions, parseDep, sha256, validatePackage } from '../packages/runtime/src/kernel/packages';
 
 const ok = { id: 'jq', version: '1.7.1', kind: 'wasm', summary: 'JSON', files: [{ path: 'jq.wasm', url: 'https://x.test/jq.wasm', sha256: 'a'.repeat(64) }], commands: { jq: { run: 'jq.wasm' } } };
 
@@ -54,5 +54,13 @@ describe('JavaScript packages', () => {
     const code = bundleJs([['lib/umd.js', umd], ['cjs.js', cjs]], `return [require('lib/umd.js').twice(21), require('./cjs.js').name, (() => { try { require('x'); } catch (e) { return e.message; } })()];`);
     const AsyncFunction = (async () => {}).constructor as new (...a: string[]) => () => Promise<unknown>;
     expect(await new AsyncFunction(code)()).toEqual([42, 'cjs', 'cannot require x']);
+  });
+
+  it('bundles a self-contained ES module (.mjs) for require()', async () => {
+    const esm = `const here = import.meta.url; function a(n) { return n + 1; } class B {}\nexport { a as next, B, here };\n//# sourceMappingURL=x.mjs.map\n`;
+    const code = bundleJs([['lib/m.mjs', esm]], `const m = require('lib/m.mjs'); return [m.next(1), typeof m.B, m.here, Object.keys(m)];`);
+    const AsyncFunction = (async () => {}).constructor as new (...a: string[]) => () => Promise<unknown>;
+    expect(await new AsyncFunction(code)()).toEqual([2, 'function', '', ['next', 'B', 'here']]);
+    expect(() => esmToCjs('x.mjs', 'export const a = 1;')).toThrow(/only ES modules that end with export/);
   });
 });

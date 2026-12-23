@@ -22,6 +22,7 @@ const files = {
   'messy.css': 'a{color:red;margin:0 auto}\n',
   'notes.md': '# Notes\n\nSome *text* and a [link](https://example.com).\n\n| a | b |\n|---|---|\n| 1 | 2 |\n',
   'conf.yaml': 'name: demo\nitems:\n  - 1\n  - two\nnested: { ok: true }\n',
+  'hostile.yaml': 'a: &a\n  __proto__: { polluted: 1 }\n  ok: 1\nb:\n  <<: *a\n',
   'data.json': '{"name":"demo","list":[1,2],"deep":{"x":null}}',
   'src/a.txt': 'alpha\nneedle here\n',
   'src/b.txt': 'beta\n',
@@ -138,6 +139,8 @@ await check('pdf: text to PDF, info, text back, merge, pick pages, rotate, a pic
   await expect('pdf rotate two.pdf 90 --pages 1 -o rotated.pdf', (o) => o.includes('2 pages'));
   return expect('pdf images scan.png -o scan.pdf', (o) => o.includes('wrote scan.pdf (1 page'));
 });
+// js-yaml before 4.1.1 let a merged __proto__ replace the object's prototype, so the key vanished from the output.
+await check('yaml: a merged __proto__ stays plain data', () => expect('yaml2json --compact hostile.yaml', (o) => o.includes('"b":{"__proto__":{"polluted":1},"ok":1}')));
 await check('docx: a Word file as text, Markdown and HTML', async () => {
   await expect('docx text plan.docx', (o) => o.includes('Quarterly plan') && o.includes('Ship the new importer.'));
   await expect('docx md plan.docx', (o) => o.includes('# Quarterly plan') && o.includes('__Ship__'));

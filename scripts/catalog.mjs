@@ -44,7 +44,7 @@ for (const p of catalog.packages) {
     }
     files.push({ path: f.path, url: f.url, sha256: sum, bytes: data.length });
   }
-  const { files: _, ...rest } = p;
+  const { files: _, advisories: __, ...rest } = p;
   out.push({ ...rest, files });
   console.log(`${p.id} ${p.version}: ${files.length} files, ${(files.reduce((n, f) => n + f.bytes, 0) / 1e6).toFixed(2)} MB`);
 }

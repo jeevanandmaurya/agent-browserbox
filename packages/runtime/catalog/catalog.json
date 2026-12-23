@@ -133,7 +133,7 @@
     },
     {
       "id": "yaml",
-      "version": "4.1.0",
+      "version": "4.3.3",
       "kind": "js",
       "summary": "yaml2json and json2yaml (js-yaml)",
       "license": "MIT",
@@ -141,7 +141,7 @@
       "files": [
         {
           "path": "dist/js-yaml.min.js",
-          "url": "https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"
+          "url": "https://cdn.jsdelivr.net/npm/js-yaml@4.3.3/dist/js-yaml.min.js"
         },
         {
           "path": "yaml.js",
@@ -171,7 +171,7 @@
     },
     {
       "id": "sheet",
-      "version": "0.18.5",
+      "version": "0.20.3",
       "kind": "js",
       "summary": "Spreadsheets: Excel, OpenDocument, CSV and JSON (sheet info|csv|json|make|convert)",
       "license": "Apache-2.0",
@@ -179,7 +179,7 @@
       "files": [
         {
           "path": "lib/xlsx.full.min.js",
-          "url": "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
+          "url": "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
         },
         {
           "path": "sheet.js",
@@ -193,11 +193,15 @@
             "lib/xlsx.full.min.js"
           ]
         }
+      },
+      "advisories": {
+        "GHSA-4r6h-8v6p-xvw6": "Fixed in 0.19.3; flagged for every version because the fix was never published to npm.",
+        "GHSA-5pgg-2g8v-p4x9": "Fixed in 0.20.2; flagged for every version because the fix was never published to npm."
       }
     },
     {
       "id": "pdf",
-      "version": "1.17.1",
+      "version": "1.17.1-2",
       "kind": "js",
       "summary": "PDF files: info, text, merge, pick pages, rotate, pictures or text to PDF (pdf-lib, pdf.js)",
       "license": "MIT AND Apache-2.0",
@@ -208,12 +212,12 @@
           "url": "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"
         },
         {
-          "path": "lib/pdf.min.js",
-          "url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js"
+          "path": "lib/pdf.min.mjs",
+          "url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs"
         },
         {
-          "path": "lib/pdf.worker.min.js",
-          "url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js"
+          "path": "lib/pdf.worker.min.mjs",
+          "url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs"
         },
         {
           "path": "pdf.js",
@@ -225,15 +229,15 @@
           "run": "pdf.js",
           "load": [
             "lib/pdf-lib.min.js",
-            "lib/pdf.worker.min.js",
-            "lib/pdf.min.js"
+            "lib/pdf.worker.min.mjs",
+            "lib/pdf.min.mjs"
           ]
         }
       }
     },
     {
       "id": "docx",
-      "version": "1.11.0",
+      "version": "1.13.1",
       "kind": "js",
       "summary": "Word documents to text, HTML or Markdown (docx text|html|md, mammoth)",
       "license": "BSD-2-Clause",
@@ -241,7 +245,7 @@
       "files": [
         {
           "path": "lib/mammoth.browser.min.js",
-          "url": "https://cdn.jsdelivr.net/npm/mammoth@1.11.0/mammoth.browser.min.js"
+          "url": "https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js"
         },
         {
           "path": "docx.js",
