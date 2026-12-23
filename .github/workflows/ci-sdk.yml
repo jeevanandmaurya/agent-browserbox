@@ -11,6 +11,7 @@ on:
       - 'tests/**'
       - 'scripts/sdk-e2e.mjs'
       - 'scripts/build-wasm.mjs'
+      - 'scripts/catalog*.mjs'
       - 'tsconfig.json'
       - 'vitest.config.ts'
       - 'package.json'
@@ -23,6 +24,7 @@ on:
       - 'tests/**'
       - 'scripts/sdk-e2e.mjs'
       - 'scripts/build-wasm.mjs'
+      - 'scripts/catalog*.mjs'
       - 'tsconfig.json'
       - 'vitest.config.ts'
       - 'package.json'
@@ -52,3 +54,5 @@ jobs:
           npm run build:sdk && npm run build:runtime && node scripts/sdk-e2e.mjs
       - name: The official package index's pinned files are unchanged upstream
         run: node scripts/catalog.mjs --check
+      - name: No library in the package index has a known security advisory
+        run: node scripts/catalog-audit.mjs

@@ -53,7 +53,9 @@ every time.
   `exists`, `mkdir`, `rm`, `glob`), `console`, `print`, `args`, `env`,
   `stdin` (piped input, as text), `exit(code)` and, with `load`, `require(path)`.
   Each loaded library gets its own `module`/`exports`, so UMD and CommonJS
-  builds work (`require` is defined, but empty, while they load). With
+  builds work (`require` is defined, but empty, while they load). A library
+  named `.mjs` is an ES module: one self-contained file that ends with
+  `export { … }`. With
   `assets`, `asset(path)` gives a binary file of the package as a Uint8Array,
   e.g. an Emscripten build's `.wasm` passed as `wasmBinary`; such a command
   may run for 10 minutes instead of 2. No network.
@@ -68,14 +70,15 @@ every time.
 | ripgrep 15.2.0 | `rg` | WASI build from `@ai-ecoverse/wasi-ripgrep` |
 | prettier 3.10.1 | `prettier` | `prettier` standalone + plugins |
 | marked 18.3.0 | `marked` | `marked` UMD build |
-| yaml 4.1.0 | `yaml2json`, `json2yaml` | `js-yaml` |
-| sheet 0.18.5 | `sheet` | SheetJS (`xlsx`): Excel, OpenDocument, CSV, JSON |
-| pdf 1.17.1 | `pdf` | `pdf-lib`, and `pdfjs-dist` 3 (legacy UMD build) for text |
-| docx 1.11.0 | `docx` | `mammoth` browser build: Word to text, HTML, Markdown |
+| yaml 4.3.3 | `yaml2json`, `json2yaml` | `js-yaml` |
+| sheet 0.20.3 | `sheet` | SheetJS: Excel, OpenDocument, CSV, JSON (from cdn.sheetjs.com: its npm package is no longer updated) |
+| pdf 1.17.1-2 | `pdf` | `pdf-lib` 1.17.1, and `pdfjs-dist` 4.10.38 (legacy build) for text |
+| docx 1.13.1 | `docx` | `mammoth` browser build: Word to text, HTML, Markdown |
 | ffmpeg 0.12.10 | `ffmpeg`, `ffprobe` | `@ffmpeg/core` (ffmpeg.wasm, one thread; GPL) |
 | ocr 6.0.0 | `ocr` | `tesseract.js-core` (WebAssembly inside the script) and `@tesseract.js-data/eng` |
 
-Every file is the upstream build, served by jsDelivr from npm, pinned by sha256.
+Every file is the upstream build, served by jsDelivr from npm (SheetJS by its
+own CDN), pinned by sha256.
 
 ### Adding a package
 
@@ -86,7 +89,10 @@ Every file is the upstream build, served by jsDelivr from npm, pinned by sha256.
 3. `npm run catalog` downloads every file and writes the index with its
    sha256 and size. `node scripts/catalog.mjs --check` fails if an upstream
    file changed since it was pinned.
-4. Add its commands to `scripts/catalog-test.mjs`, then
+4. `npm run catalog:audit` looks every library up in the OSV database and
+   fails on a known security advisory (CI runs it too). Use a fixed version;
+   only if an advisory does not apply, list it under `advisories` with why.
+5. Add its commands to `scripts/catalog-test.mjs`, then
    `npm run build && npm run test:catalog` installs every package in the app
    and runs them on real files.
 

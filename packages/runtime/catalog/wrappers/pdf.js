@@ -55,8 +55,8 @@ if (cmd === 'info') {
 } else if (cmd === 'text') {
   if (!files[0]) fail('which file?');
   // pdf.js, run on this thread (its worker code is loaded as a library).
-  globalThis.pdfjsWorker = require('lib/pdf.worker.min.js');
-  const pdfjs = require('lib/pdf.min.js');
+  globalThis.pdfjsWorker = require('lib/pdf.worker.min.mjs');
+  const pdfjs = require('lib/pdf.min.mjs');
   const doc = await pdfjs.getDocument({ data: await fs.readFile(files[0]), isEvalSupported: false, useSystemFonts: false, disableFontFace: true, verbosity: 0 }).promise;
   const parts = [];
   for (const i of pagesOf(opts.pages, doc.numPages)) {

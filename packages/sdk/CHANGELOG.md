@@ -5,6 +5,16 @@ Covers both `@jeevanand/agent-browserbox-sdk` (the SDK) and
 together with the same version. Each section becomes the "What's new" part of
 the GitHub release notes.
 
+## 0.4.4 (not released yet)
+
+- **Security**: packages in the index use library versions without known
+  advisories: yaml (js-yaml 4.3.3), sheet (SheetJS 0.20.3), pdf (pdf.js
+  4.10.38) and docx (mammoth 1.13.1). The old versions could hang, or in the
+  worst case run code, on a malicious file. Already installed? Run
+  `pkg upgrade`, or Update in Settings → Packages. CI now checks every
+  library in the index against the OSV database.
+- Runtime: JavaScript packages can load self-contained ES modules (`.mjs`).
+
 ## 0.4.3
 
 - Runtime: JavaScript packages can have binary files (`commands.*.assets`),
