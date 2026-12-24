@@ -5,7 +5,7 @@ The app (agent window, desktop, docs) is released on its own, as a site:
 Each section becomes the "What's new" part of the GitHub release notes. The
 SDK and runtime have their own changelog in `packages/sdk/CHANGELOG.md`.
 
-## 0.4.36 (not released yet: needs SDK 0.4.4)
+## 0.4.36
 
 - **Security**: the yaml, sheet, pdf and docx packages use newer libraries
   without known security problems (the old ones could hang, or at worst run
